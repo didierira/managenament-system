@@ -7,6 +7,31 @@ import { upload, handleUpload } from '../middleware/upload.js';
 
 const router = express.Router();
 
+const SENSITIVE_FIELDS = new Set([
+  'name',
+  'email',
+  'clientName',
+  'applicantName',
+  'applicantEmail'
+]);
+
+const sanitizeSubmissionData = (value) => {
+  if (Array.isArray(value)) {
+    return value.map(item => sanitizeSubmissionData(item));
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, itemValue]) => [
+        key,
+        SENSITIVE_FIELDS.has(key) ? '[redacted]' : sanitizeSubmissionData(itemValue)
+      ])
+    );
+  }
+
+  return value;
+};
+
 // @desc    Submit form data (Public access)
 // @route   POST /api/submissions
 // @access  Public
@@ -92,7 +117,7 @@ router.get('/', protect, adminOnly, async (req, res) => {
       submissions = sqlResults.map(item => item.toJSON());
     }
 
-    res.json(submissions);
+    res.json(sanitizeSubmissionData(submissions));
   } catch (error) {
     console.error('Get submissions error:', error);
     res.status(500).json({ message: 'Server error' });

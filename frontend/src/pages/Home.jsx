@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { ArrowRight, Users, Briefcase, Award, CheckCircle, Mail, Phone, MapPin, Send, MessageSquare } from 'lucide-react';
 
 export default function Home() {
-  const { API_URL } = useAuth();
+  const { API_URL, API_BASE_URL } = useAuth();
   const [jobs, setJobs] = useState([]);
   const [ads, setAds] = useState([]);
   const [contactData, setContactData] = useState({ name: '', email: '', subject: '', message: '' });
@@ -86,7 +86,7 @@ export default function Home() {
               <p style={{ fontSize: '0.9rem', margin: '0.5rem 0 1rem' }}>{ads[0].description}</p>
               {ads[0].mediaUrl && (
                 <img 
-                  src={ads[0].mediaUrl.startsWith('/uploads') ? `http://localhost:5000${ads[0].mediaUrl}` : ads[0].mediaUrl} 
+                  src={ads[0].mediaUrl.startsWith('/uploads') ? `${API_BASE_URL}${ads[0].mediaUrl}` : ads[0].mediaUrl} 
                   alt={ads[0].title} 
                   style={{ width: '100%', borderRadius: 'var(--radius-sm)', maxHeight: '180px', objectFit: 'cover', marginBottom: '1rem' }}
                 />

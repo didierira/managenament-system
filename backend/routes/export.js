@@ -8,6 +8,31 @@ import { protect, adminOnly } from '../middleware/auth.js';
 
 const router = express.Router();
 
+const SENSITIVE_FIELDS = new Set([
+  'name',
+  'email',
+  'clientName',
+  'applicantName',
+  'applicantEmail'
+]);
+
+const sanitizeSubmissionData = (value) => {
+  if (Array.isArray(value)) {
+    return value.map(item => sanitizeSubmissionData(item));
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, itemValue]) => [
+        key,
+        SENSITIVE_FIELDS.has(key) ? '[redacted]' : sanitizeSubmissionData(itemValue)
+      ])
+    );
+  }
+
+  return value;
+};
+
 // @desc    Export Employees to Excel
 // @route   GET /api/export/employees/excel
 // @access  Private (Admin only)
@@ -169,7 +194,7 @@ router.get('/submissions/excel', protect, adminOnly, async (req, res) => {
     };
 
     submissions.forEach(sub => {
-      const rawData = isMongoConnected ? sub.data : sub.data;
+      const rawData = sanitizeSubmissionData(isMongoConnected ? sub.data : sub.data);
       worksheet.addRow({
         id: (sub._id || sub.id).toString(),
         type: sub.type,
